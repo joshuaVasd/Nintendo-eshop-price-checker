@@ -10,6 +10,7 @@ import {
   type PriceSyncJobPayload,
 } from './jobs/queues.js';
 import { processPriceSyncJob } from './jobs/workerProcessor.js';
+import { AlertEvaluationService } from './services/alertEvaluationService.js';
 
 async function registerScheduledJobs() {
   const queues = getQueues();
@@ -56,7 +57,9 @@ async function startWorker() {
   }
 
   const queues = getQueues()!;
-  const workerConnection = createRedisConnection('worker');
+  const priceWorkerConnection = createRedisConnection('worker');
+  const notifWorkerConnection = createRedisConnection('worker');
+  const alertEvaluator = new AlertEvaluationService(prisma);
 
   await registerScheduledJobs();
 
@@ -85,13 +88,24 @@ async function startWorker() {
       );
     },
     {
-      connection: workerConnection,
+      connection: priceWorkerConnection,
       concurrency: 1, // Polite sequential execution respecting Nintendo rate limits
     },
   );
 
+  const notificationWorker = new Worker<NotificationDispatchJobPayload>(
+    QUEUE_NAMES.NOTIFICATION_DISPATCH,
+    async (job) => {
+      return alertEvaluator.evaluatePriceChange(job.data);
+    },
+    {
+      connection: notifWorkerConnection,
+      concurrency: 2,
+    },
+  );
+
   priceSyncWorker.on('failed', (job, err) => {
-    logger.error('Worker job failed', {
+    logger.error('Price-sync worker job failed', {
       queue: QUEUE_NAMES.PRICE_SYNC,
       jobId: job?.id,
       jobName: job?.name,
@@ -99,15 +113,24 @@ async function startWorker() {
     });
   });
 
-  logger.info('Nintendo eShop BullMQ worker started', {
-    queues: [QUEUE_NAMES.PRICE_SYNC],
+  notificationWorker.on('failed', (job, err) => {
+    logger.error('Notification worker job failed', {
+      queue: QUEUE_NAMES.NOTIFICATION_DISPATCH,
+      jobId: job?.id,
+      jobName: job?.name,
+      message: err.message,
+    });
+  });
+
+  logger.info('Nintendo eShop BullMQ workers started', {
+    queues: [QUEUE_NAMES.PRICE_SYNC, QUEUE_NAMES.NOTIFICATION_DISPATCH],
   });
 
   const shutdown = async (signal: string) => {
-    logger.info('Shutting down BullMQ worker', { signal });
-    await priceSyncWorker.close();
+    logger.info('Shutting down BullMQ workers', { signal });
+    await Promise.all([priceSyncWorker.close(), notificationWorker.close()]);
     await queues.close();
-    await workerConnection.quit();
+    await Promise.all([priceWorkerConnection.quit(), notifWorkerConnection.quit()]);
     await prisma.$disconnect();
     process.exit(0);
   };
