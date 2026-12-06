@@ -83,7 +83,7 @@ export function DashboardPage() {
 
   const featuredDeals = allGames
     .filter((g) => Math.max(g.us?.discountPercentage ?? 0, g.ph?.discountPercentage ?? 0) > 0)
-    .slice(0, 4);
+    .slice(0, 5);
 
   const biggestDiscounts = [...allGames]
     .filter((g) => Math.max(g.us?.discountPercentage ?? 0, g.ph?.discountPercentage ?? 0) > 0)
@@ -92,7 +92,7 @@ export function DashboardPage() {
         Math.max(b.us?.discountPercentage ?? 0, b.ph?.discountPercentage ?? 0) -
         Math.max(a.us?.discountPercentage ?? 0, a.ph?.discountPercentage ?? 0),
     )
-    .slice(0, 4);
+    .slice(0, 5);
 
   const lowestPrices = [...allGames]
     .filter((g) => {
@@ -113,15 +113,15 @@ export function DashboardPage() {
       );
       return pa - pb;
     })
-    .slice(0, 4);
+    .slice(0, 5);
 
   const recentlyUpdated = [...allGames]
     .sort((a, b) => new Date(b.lastUpdatedAt).getTime() - new Date(a.lastUpdatedAt).getTime())
-    .slice(0, 4);
+    .slice(0, 5);
 
   const popularGames = [...allGames]
     .sort((a, b) => b.popularityScore - a.popularityScore)
-    .slice(0, 4);
+    .slice(0, 5);
 
   // Upcoming Sale Opportunities: games currently NOT discounted whose historical low is meaningfully below current price
   const upcomingOpportunities: GameSummary[] = allGames
@@ -133,7 +133,7 @@ export function DashboardPage() {
         g.ph?.currentPrice && g.ph.historicalLowest && g.ph.historicalLowest < g.ph.currentPrice * 0.9;
       return bestDiscount === 0 && Boolean(usHasPastDrop || phHasPastDrop);
     })
-    .slice(0, 4);
+    .slice(0, 5);
 
   const phCheaperCount = allGames.filter((g) => g.comparison.cheapestRegion === 'PH').length;
   const usCheaperCount = allGames.filter((g) => g.comparison.cheapestRegion === 'US').length;
@@ -215,7 +215,7 @@ export function DashboardPage() {
           icon={Sparkles}
           viewAllTo="/games?discountedOnly=true"
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {featuredDeals.map((game) => (
             <GameCard key={game.id} game={game} />
           ))}
@@ -230,7 +230,7 @@ export function DashboardPage() {
           icon={Flame}
           viewAllTo="/deals/biggest-discounts"
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {biggestDiscounts.map((game) => (
             <GameCard key={game.id} game={game} />
           ))}
@@ -245,7 +245,7 @@ export function DashboardPage() {
           icon={TrendingDown}
           viewAllTo="/deals/lowest-prices"
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {lowestPrices.map((game) => (
             <GameCard key={game.id} game={game} />
           ))}
@@ -260,7 +260,7 @@ export function DashboardPage() {
           icon={Clock}
           viewAllTo="/games?sort=recently_updated"
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {recentlyUpdated.map((game) => (
             <GameCard key={game.id} game={game} />
           ))}
@@ -275,7 +275,7 @@ export function DashboardPage() {
           icon={Star}
           viewAllTo="/games"
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {popularGames.map((game) => (
             <GameCard key={game.id} game={game} />
           ))}
