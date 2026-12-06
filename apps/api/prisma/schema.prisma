@@ -1,0 +1,358 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum RegionCode {
+  US
+  PH
+}
+
+enum CurrencyCode {
+  USD
+  PHP
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  UNAVAILABLE
+  UNLISTED
+  PREORDER
+  FREE
+}
+
+enum NotificationType {
+  PRICE_DROP
+  TARGET_PRICE_REACHED
+  NEW_DISCOUNT
+  SYSTEM
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum ProviderHealthStatus {
+  HEALTHY
+  DEGRADED
+  DOWN
+}
+
+// ============================================================================
+// USERS & BETTER AUTH TABLES
+// ============================================================================
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  username      String?  @unique
+  email         String   @unique
+  emailVerified Boolean  @default(false) @map("email_verified")
+  image         String?
+  role          UserRole @default(USER)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  sessions                Session[]
+  accounts                Account[]
+  wishlists               Wishlist[]
+  priceAlerts             PriceAlert[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreference?
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime @map("expires_at")
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String    @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime  @map("expires_at")
+  createdAt  DateTime? @default(now()) @map("created_at")
+  updatedAt  DateTime? @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+// ============================================================================
+// GAMES, REGIONAL LISTINGS, CURRENT PRICES & HISTORICAL PRICES
+// ============================================================================
+
+model Game {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  canonicalKey    String    @unique @map("canonical_key")
+  title           String
+  description     String    @default("")
+  coverImage      String    @map("cover_image")
+  publisher       String    @default("Unknown")
+  developer       String?
+  genres          String[]  @default([])
+  platform        String    @default("Nintendo Switch")
+  releaseDate     DateTime? @map("release_date")
+  popularityScore Int       @default(0) @map("popularity_score")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  regionalListings RegionalListing[]
+  wishlists        Wishlist[]
+
+  @@index([title])
+  @@index([popularityScore(sort: Desc)])
+  @@index([updatedAt(sort: Desc)])
+  @@map("games")
+}
+
+model RegionalListing {
+  id                 String             @id @default(cuid())
+  gameId             String             @map("game_id")
+  region             RegionCode
+  regionalGameId     String             @map("regional_game_id")
+  storeUrl           String?            @map("store_url")
+  availabilityStatus AvailabilityStatus @default(AVAILABLE) @map("availability_status")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  game         Game           @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  currentPrice Price?
+  priceHistory PriceHistory[]
+  priceAlerts  PriceAlert[]
+
+  @@unique([gameId, region])
+  @@unique([region, regionalGameId])
+  @@index([region, availabilityStatus])
+  @@map("regional_listings")
+}
+
+model Price {
+  id                 String       @id @default(cuid())
+  regionalListingId  String       @unique @map("regional_listing_id")
+  originalPrice      Decimal?     @map("original_price") @db.Decimal(12, 2)
+  currentPrice       Decimal?     @map("current_price") @db.Decimal(12, 2)
+  currency           CurrencyCode
+  discountPercentage Int          @default(0) @map("discount_percentage")
+  saleStart          DateTime?    @map("sale_start")
+  saleEnd            DateTime?    @map("sale_end")
+  lastCheckedAt      DateTime     @default(now()) @map("last_checked_at")
+
+  regionalListing RegionalListing @relation(fields: [regionalListingId], references: [id], onDelete: Cascade)
+
+  @@index([discountPercentage(sort: Desc)])
+  @@index([currentPrice])
+  @@index([lastCheckedAt(sort: Desc)])
+  @@map("prices")
+}
+
+model PriceHistory {
+  id                 String   @id @default(cuid())
+  regionalListingId  String   @map("regional_listing_id")
+  price              Decimal  @db.Decimal(12, 2)
+  originalPrice      Decimal  @map("original_price") @db.Decimal(12, 2)
+  discountPercentage Int      @default(0) @map("discount_percentage")
+  collectionEventKey String?  @map("collection_event_key")
+  recordedAt         DateTime @default(now()) @map("recorded_at")
+
+  regionalListing RegionalListing @relation(fields: [regionalListingId], references: [id], onDelete: Cascade)
+
+  @@unique([regionalListingId, collectionEventKey])
+  @@index([regionalListingId, recordedAt(sort: Desc)])
+  @@map("price_history")
+}
+
+// ============================================================================
+// USER WISHLIST, ALERTS, NOTIFICATIONS & PREFERENCES
+// ============================================================================
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  gameId    String   @map("game_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("wishlists")
+}
+
+model PriceAlert {
+  id                String    @id @default(cuid())
+  userId            String    @map("user_id")
+  regionalListingId String    @map("regional_listing_id")
+  targetPrice       Decimal   @map("target_price") @db.Decimal(12, 2)
+  enabled           Boolean   @default(true)
+  lastTriggeredAt   DateTime? @map("last_triggered_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  regionalListing RegionalListing @relation(fields: [regionalListingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, regionalListingId])
+  @@index([userId, enabled])
+  @@index([regionalListingId, enabled])
+  @@map("price_alerts")
+}
+
+model Notification {
+  id               String           @id @default(cuid())
+  userId           String           @map("user_id")
+  gameId           String?          @map("game_id")
+  notificationType NotificationType @map("notification_type")
+  title            String
+  message          String
+  isRead           Boolean          @default(false) @map("is_read")
+  emailSent        Boolean          @default(false) @map("email_sent")
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id                       String       @id @default(cuid())
+  userId                   String       @unique @map("user_id")
+  inAppEnabled             Boolean      @default(true) @map("in_app_enabled")
+  emailEnabled             Boolean      @default(true) @map("email_enabled")
+  priceDropAlerts          Boolean      @default(true) @map("price_drop_alerts")
+  targetPriceAlerts        Boolean      @default(true) @map("target_price_alerts")
+  newDiscountAlerts        Boolean      @default(true) @map("new_discount_alerts")
+  preferredDisplayCurrency CurrencyCode @default(PHP) @map("preferred_display_currency")
+  defaultRegion            RegionCode   @default(PH) @map("default_region")
+  createdAt                DateTime     @default(now()) @map("created_at")
+  updatedAt                DateTime     @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+// ============================================================================
+// EXCHANGE RATES & SYSTEM / OPS TABLES
+// ============================================================================
+
+model ExchangeRate {
+  id             String       @id @default(cuid())
+  baseCurrency   CurrencyCode @map("base_currency")
+  targetCurrency CurrencyCode @map("target_currency")
+  exchangeRate   Decimal      @map("exchange_rate") @db.Decimal(12, 6)
+  provider       String
+  recordedAt     DateTime     @default(now()) @map("recorded_at")
+
+  @@index([baseCurrency, targetCurrency, recordedAt(sort: Desc)])
+  @@map("exchange_rates")
+}
+
+model BackgroundJobLog {
+  id           String    @id @default(cuid())
+  queueName    String    @map("queue_name")
+  jobId        String?   @map("job_id")
+  jobName      String    @map("job_name")
+  status       JobStatus
+  itemsChecked Int       @default(0) @map("items_checked")
+  itemsUpdated Int       @default(0) @map("items_updated")
+  errorSummary String?   @map("error_summary")
+  startedAt    DateTime  @default(now()) @map("started_at")
+  finishedAt   DateTime? @map("finished_at")
+
+  @@index([queueName, startedAt(sort: Desc)])
+  @@index([status])
+  @@map("background_job_logs")
+}
+
+model DataCollectionLog {
+  id              String     @id @default(cuid())
+  providerName    String     @map("provider_name")
+  region          RegionCode?
+  success         Boolean
+  recordsFetched  Int        @default(0) @map("records_fetched")
+  recordsSaved    Int        @default(0) @map("records_saved")
+  durationMs      Int        @default(0) @map("duration_ms")
+  errorMessage    String?    @map("error_message")
+  collectedAt     DateTime   @default(now()) @map("collected_at")
+
+  @@index([providerName, collectedAt(sort: Desc)])
+  @@map("data_collection_logs")
+}
+
+model ProviderStatus {
+  id               String               @id @default(cuid())
+  providerName     String               @unique @map("provider_name")
+  region           RegionCode?
+  status           ProviderHealthStatus @default(HEALTHY)
+  lastSuccessAt    DateTime?            @map("last_success_at")
+  lastFailureAt    DateTime?            @map("last_failure_at")
+  consecutiveFails Int                  @default(0) @map("consecutive_fails")
+  lastErrorSummary String?              @map("last_error_summary")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+
+  @@map("provider_status")
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}

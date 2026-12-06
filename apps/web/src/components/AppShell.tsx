@@ -65,14 +65,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f6f7f9] text-slate-900 dark:bg-[#0d0f14] dark:text-slate-100">
-      {/* Stage 1 DEMO DATA Transparency Banner */}
-      <div className="border-b border-amber-300/70 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-950 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-200">
-        <span className="mr-2 inline-block rounded bg-amber-600 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white">
-          DEMO DATA
-        </span>
-        Stage 1 Frontend Foundation — displaying clearly labeled sample data until Stage 2 (PostgreSQL API) &amp; Stage 3 (Live US/PH Nintendo eShop sync) connect.
-      </div>
-
       {/* Main Sticky Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-md dark:border-[#262b38] dark:bg-[#12151e]/95">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">

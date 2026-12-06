@@ -95,7 +95,7 @@ export function LoginPage() {
         </form>
 
         <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
-          Stage 1 preview authentication — live Better Auth session management activates in Stage 2.
+          Protected by Better Auth HttpOnly server sessions.
         </p>
 
         <p className="mt-4 border-t border-slate-100 pt-4 text-center text-xs text-slate-600 dark:border-[#262b38] dark:text-slate-400">

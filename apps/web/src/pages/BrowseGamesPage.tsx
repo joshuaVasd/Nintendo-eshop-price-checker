@@ -3,9 +3,24 @@ import { useSearchParams } from 'react-router-dom';
 import type { CurrencyCode, GameFilterParams, GameSortOption, RegionCode } from '@ns-price/shared';
 import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { useGames } from '../hooks/useTrackerQueries';
-import { DEMO_GENRES } from '../lib/demoCatalog';
 import { GameCard } from '../components/GameCard';
 import { EmptyState, ErrorState, GameCardSkeletonGrid } from '../components/States';
+
+const GAME_GENRES = [
+  'Action',
+  'Adventure',
+  'Fighting',
+  'Indie',
+  'Multiplayer',
+  'Platformer',
+  'Puzzle',
+  'Racing',
+  'RPG',
+  'Shooter',
+  'Simulation',
+  'Sports',
+  'Strategy',
+];
 
 const SORT_OPTIONS: Array<{ value: GameSortOption; label: string }> = [
   { value: 'price_asc', label: 'Price: Lowest to Highest' },
@@ -299,7 +314,7 @@ export function BrowseGamesPage() {
               className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium dark:border-[#2c3344] dark:bg-[#1b1f2b]"
             >
               <option value="ALL">All genres</option>
-              {DEMO_GENRES.map((g) => (
+              {GAME_GENRES.map((g) => (
                 <option key={g} value={g}>
                   {g}
                 </option>

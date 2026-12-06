@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { GameSummary } from '@ns-price/shared';
 import { Clock, Heart, Tag } from 'lucide-react';
 import {
@@ -7,7 +7,7 @@ import {
   formatSaleCountdown,
 } from '../lib/format';
 import { CheapestRegionBadge, DealScoreBadge } from './DealScoreBadge';
-import { useWishlist, useWishlistMutations } from '../hooks/useTrackerQueries';
+import { useCurrentUser, useWishlist, useWishlistMutations } from '../hooks/useTrackerQueries';
 
 interface GameCardProps {
   game: GameSummary;
@@ -15,6 +15,8 @@ interface GameCardProps {
 }
 
 export function GameCard({ game, showConvertedUsd = true }: GameCardProps) {
+  const navigate = useNavigate();
+  const { data: user } = useCurrentUser();
   const { data: wishlist = [] } = useWishlist();
   const { add, remove } = useWishlistMutations();
   const isWishlisted = wishlist.some((w) => w.gameId === game.id);
@@ -29,6 +31,10 @@ export function GameCard({ game, showConvertedUsd = true }: GameCardProps) {
   const handleToggleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!user) {
+      navigate('/login');
+      return;
+    }
     if (isWishlisted) {
       remove.mutate(game.id);
     } else {

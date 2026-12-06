@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { RegionCode } from '@ns-price/shared';
 import { BellRing, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import {
+  useCurrentUser,
   useGames,
   usePriceAlertMutations,
   usePriceAlerts,
@@ -11,13 +12,33 @@ import { EmptyState, ErrorState } from '../components/States';
 import { formatCurrency } from '../lib/format';
 
 export function PriceAlertsPage() {
+  const { data: user, isLoading: authLoading } = useCurrentUser();
   const { data: alerts = [], isLoading, isError, refetch } = usePriceAlerts();
   const { data: catalog } = useGames({ page: 1, pageSize: 50, sort: 'title_asc' });
   const { create, update, remove } = usePriceAlertMutations();
 
-  const [gameId, setGameId] = useState('demo-zelda-totk');
+  const [selectedGameId, setSelectedGameId] = useState('');
   const [region, setRegion] = useState<RegionCode>('PH');
   const [targetPrice, setTargetPrice] = useState('');
+
+  const gameId = selectedGameId || catalog?.items?.[0]?.id || '';
+
+  if (!authLoading && !user) {
+    return (
+      <EmptyState
+        title="Sign in to manage price alerts"
+        description="Your US and Philippine target price alerts are private to your account."
+        action={
+          <Link
+            to="/login"
+            className="rounded-lg bg-[#e60012] px-4 py-2 text-sm font-bold text-white hover:bg-[#c4000f]"
+          >
+            Sign In
+          </Link>
+        }
+      />
+    );
+  }
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,7 +74,7 @@ export function PriceAlertsPage() {
         <form onSubmit={handleCreate} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <select
             value={gameId}
-            onChange={(e) => setGameId(e.target.value)}
+            onChange={(e) => setSelectedGameId(e.target.value)}
             aria-label="Select game"
             className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium sm:col-span-2 dark:border-[#2c3344] dark:bg-[#1b1f2b]"
           >

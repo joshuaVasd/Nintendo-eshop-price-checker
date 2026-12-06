@@ -10,6 +10,10 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    // SECURITY: Never ship source maps in production bundles.
+    sourcemap: false,
+  },
   server: {
     port: 5173,
     proxy: {

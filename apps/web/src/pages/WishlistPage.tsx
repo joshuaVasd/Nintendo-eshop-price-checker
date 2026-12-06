@@ -1,13 +1,31 @@
 import { Link } from 'react-router-dom';
 import { BellPlus, Heart, Trash2 } from 'lucide-react';
-import { useWishlist, useWishlistMutations } from '../hooks/useTrackerQueries';
+import { useCurrentUser, useWishlist, useWishlistMutations } from '../hooks/useTrackerQueries';
 import { CheapestRegionBadge, DealScoreBadge } from '../components/DealScoreBadge';
 import { EmptyState, ErrorState } from '../components/States';
 import { formatCurrency } from '../lib/format';
 
 export function WishlistPage() {
+  const { data: user, isLoading: authLoading } = useCurrentUser();
   const { data: items = [], isLoading, isError, refetch } = useWishlist();
   const { remove } = useWishlistMutations();
+
+  if (!authLoading && !user) {
+    return (
+      <EmptyState
+        title="Sign in to view your wishlist"
+        description="Wishlists are private to your account and secured via HttpOnly server sessions."
+        action={
+          <Link
+            to="/login"
+            className="rounded-lg bg-[#e60012] px-4 py-2 text-sm font-bold text-white hover:bg-[#c4000f]"
+          >
+            Sign In
+          </Link>
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

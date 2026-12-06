@@ -57,32 +57,52 @@ export function useCurrentUser() {
   return useQuery({
     queryKey: queryKeys.user,
     queryFn: () => trackerApi.getCurrentUser(),
-    staleTime: 1000 * 60 * 5,
+    staleTime: 1000 * 60 * 2,
+    retry: false,
   });
 }
 
 export function useAuthMutations() {
   const qc = useQueryClient();
 
+  // SECURITY: Clear all private cached user queries on account transitions
+  // so no cached data from a previous account can bleed into another session.
+  const clearPrivateCaches = () => {
+    qc.removeQueries({ queryKey: queryKeys.wishlist });
+    qc.removeQueries({ queryKey: queryKeys.alerts });
+    qc.removeQueries({ queryKey: queryKeys.notifications });
+  };
+
   const login = useMutation({
-    mutationFn: ({ email }: { email: string; password: string }) => trackerApi.loginDemo(email),
+    mutationFn: ({ email, password }: { email: string; password: string }) =>
+      trackerApi.login(email, password),
     onSuccess: (user) => {
+      clearPrivateCaches();
       qc.setQueryData(queryKeys.user, user);
     },
   });
 
   const register = useMutation({
-    mutationFn: ({ username, email }: { username: string; email: string; password: string }) =>
-      trackerApi.registerDemo(username, email),
+    mutationFn: ({
+      username,
+      email,
+      password,
+    }: {
+      username: string;
+      email: string;
+      password: string;
+    }) => trackerApi.register(username, email, password),
     onSuccess: (user) => {
+      clearPrivateCaches();
       qc.setQueryData(queryKeys.user, user);
     },
   });
 
   const logout = useMutation({
-    mutationFn: () => trackerApi.logoutDemo(),
+    mutationFn: () => trackerApi.logout(),
     onSuccess: () => {
       qc.setQueryData(queryKeys.user, null);
+      clearPrivateCaches();
     },
   });
 
@@ -98,9 +118,11 @@ export function useAuthMutations() {
 }
 
 export function useWishlist() {
+  const { data: user } = useCurrentUser();
   return useQuery({
     queryKey: queryKeys.wishlist,
     queryFn: () => trackerApi.getWishlist(),
+    enabled: Boolean(user),
   });
 }
 
@@ -121,9 +143,11 @@ export function useWishlistMutations() {
 }
 
 export function usePriceAlerts() {
+  const { data: user } = useCurrentUser();
   return useQuery({
     queryKey: queryKeys.alerts,
     queryFn: () => trackerApi.getAlerts(),
+    enabled: Boolean(user),
   });
 }
 
@@ -156,9 +180,11 @@ export function usePriceAlertMutations() {
 }
 
 export function useNotifications() {
+  const { data: user } = useCurrentUser();
   return useQuery({
     queryKey: queryKeys.notifications,
     queryFn: () => trackerApi.getNotifications(),
+    enabled: Boolean(user),
   });
 }
 

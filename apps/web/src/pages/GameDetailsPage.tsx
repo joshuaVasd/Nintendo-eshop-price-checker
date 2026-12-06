@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { RegionCode } from '@ns-price/shared';
 import {
   ArrowLeft,
@@ -13,6 +13,7 @@ import {
   Tag,
 } from 'lucide-react';
 import {
+  useCurrentUser,
   useGame,
   usePriceAlertMutations,
   usePriceAlerts,
@@ -27,6 +28,8 @@ import { formatCurrency, formatRelativeTime, formatShortDate } from '../lib/form
 
 export function GameDetailsPage() {
   const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const { data: user } = useCurrentUser();
   const { data: game, isLoading, isError, refetch } = useGame(id);
   const { data: wishlist = [] } = useWishlist();
   const { add: addWish, remove: removeWish } = useWishlistMutations();
@@ -76,6 +79,10 @@ export function GameDetailsPage() {
 
   const handleSaveAlert = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      navigate('/login');
+      return;
+    }
     const parsed = Number(targetInput);
     if (!Number.isFinite(parsed) || parsed < 0) {
       setAlertFeedback('Enter a valid non-negative target price.');
@@ -187,9 +194,14 @@ export function GameDetailsPage() {
 
               <button
                 type="button"
-                onClick={() =>
-                  isWishlisted ? removeWish.mutate(game.id) : addWish.mutate(game.id)
-                }
+                onClick={() => {
+                  if (!user) {
+                    navigate('/login');
+                    return;
+                  }
+                  if (isWishlisted) removeWish.mutate(game.id);
+                  else addWish.mutate(game.id);
+                }}
                 className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition ${
                   isWishlisted
                     ? 'border border-[#e60012] bg-[#e60012]/10 text-[#e60012] dark:border-[#ff4757] dark:text-[#ff4757]'

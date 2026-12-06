@@ -1,12 +1,30 @@
 import { Link } from 'react-router-dom';
 import { Bell, CheckCheck, Circle } from 'lucide-react';
-import { useNotificationMutations, useNotifications } from '../hooks/useTrackerQueries';
+import { useCurrentUser, useNotificationMutations, useNotifications } from '../hooks/useTrackerQueries';
 import { EmptyState, ErrorState } from '../components/States';
 import { formatRelativeTime } from '../lib/format';
 
 export function NotificationsPage() {
+  const { data: user, isLoading: authLoading } = useCurrentUser();
   const { data: notifications = [], isLoading, isError, refetch } = useNotifications();
   const { markRead, markAllRead } = useNotificationMutations();
+
+  if (!authLoading && !user) {
+    return (
+      <EmptyState
+        title="Sign in to view notifications"
+        description="Price drop alerts and discount notifications are private to your signed-in account."
+        action={
+          <Link
+            to="/login"
+            className="rounded-lg bg-[#e60012] px-4 py-2 text-sm font-bold text-white hover:bg-[#c4000f]"
+          >
+            Sign In
+          </Link>
+        }
+      />
+    );
+  }
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 

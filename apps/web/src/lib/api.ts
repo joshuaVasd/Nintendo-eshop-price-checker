@@ -12,186 +12,109 @@ import type {
   UserProfile,
   WishlistItem,
 } from '@ns-price/shared';
-import { DEMO_EXCHANGE_RATE, DEMO_GAMES, getDemoPriceHistory } from './demoCatalog';
 
-const STORAGE_KEYS = {
-  USER: 'switchprice_stage1_demo_user',
-  WISHLIST: 'switchprice_stage1_demo_wishlist',
-  ALERTS: 'switchprice_stage1_demo_alerts',
-  NOTIFICATIONS: 'switchprice_stage1_demo_notifications',
-};
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 
-const DEFAULT_PREFERENCES: NotificationPreferences = {
-  inAppEnabled: true,
-  emailEnabled: true,
-  priceDropAlerts: true,
-  targetPriceAlerts: true,
-  newDiscountAlerts: true,
-  preferredDisplayCurrency: 'PHP',
-  defaultRegion: 'PH',
-};
+// SECURITY: Purge any legacy Stage 1 preview keys from browser storage.
+// Authentication sessions live strictly in HttpOnly server cookies — never in localStorage/sessionStorage.
+const LEGACY_STORAGE_KEYS = [
+  'switchprice_stage1_demo_user',
+  'switchprice_stage1_demo_wishlist',
+  'switchprice_stage1_demo_alerts',
+  'switchprice_stage1_demo_notifications',
+];
 
-function readStorage<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
+try {
+  for (const key of LEGACY_STORAGE_KEYS) {
+    localStorage.removeItem(key);
+  }
+} catch {
+  // Ignore storage restrictions
+}
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
   }
 }
 
-function writeStorage<T>(key: string, value: T): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Ignore storage quota errors in restricted environments
+async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
   }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers,
+    // SECURITY: Always include HttpOnly session cookies for same-site / CORS-allowed API requests.
+    credentials: 'include',
+  });
+
+  if (!res.ok) {
+    let message = 'Request failed';
+    try {
+      const body = (await res.json()) as { error?: string; message?: string };
+      message = body.error || body.message || message;
+    } catch {
+      // ignore non-JSON error bodies
+    }
+    throw new ApiError(res.status, message);
+  }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  return (await res.json()) as T;
 }
 
-function getEffectivePriceInPhp(game: GameSummary): number {
-  const prices: number[] = [];
-  if (game.ph?.currentPrice !== null && game.ph?.currentPrice !== undefined) {
-    prices.push(game.ph.currentPrice);
+function buildQuery(params: GameFilterParams): string {
+  const sp = new URLSearchParams();
+  if (params.q) sp.set('q', params.q);
+  if (params.region && params.region !== 'ALL') sp.set('region', params.region);
+  if (params.discountedOnly) sp.set('discountedOnly', 'true');
+  if (params.freeOnly) sp.set('freeOnly', 'true');
+  if (typeof params.maxPrice === 'number' && !Number.isNaN(params.maxPrice)) {
+    sp.set('maxPrice', String(params.maxPrice));
   }
-  if (game.comparison.usConvertedToPhp !== null) {
-    prices.push(game.comparison.usConvertedToPhp);
+  if (params.maxPriceCurrency) sp.set('maxPriceCurrency', params.maxPriceCurrency);
+  if (typeof params.minDiscount === 'number' && params.minDiscount > 0) {
+    sp.set('minDiscount', String(params.minDiscount));
   }
-  return prices.length > 0 ? Math.min(...prices) : Number.POSITIVE_INFINITY;
+  if (params.genre && params.genre !== 'ALL') sp.set('genre', params.genre);
+  if (params.cheapestRegion && params.cheapestRegion !== 'ALL') {
+    sp.set('cheapestRegion', params.cheapestRegion);
+  }
+  if (params.availableInBoth) sp.set('availableInBoth', 'true');
+  if (params.atHistoricalLow) sp.set('atHistoricalLow', 'true');
+  if (params.sort) sp.set('sort', params.sort);
+  if (params.page) sp.set('page', String(params.page));
+  if (params.pageSize) sp.set('pageSize', String(params.pageSize));
+  const qs = sp.toString();
+  return qs ? `?${qs}` : '';
 }
 
-function getBestDiscount(game: GameSummary): number {
-  return Math.max(game.us?.discountPercentage ?? 0, game.ph?.discountPercentage ?? 0);
-}
-
-/**
- * Stage 1 Frontend API Service.
- * In Stage 2, these methods call the live Express REST API (`/api/...`).
- * During Stage 1, they operate against the explicitly labeled DEMO DATA dataset
- * with client-side persistence so every interactive workflow is testable end-to-end.
- */
 export const trackerApi = {
   async getExchangeRate(): Promise<ExchangeRateInfo> {
-    return DEMO_EXCHANGE_RATE;
+    return apiFetch<ExchangeRateInfo>('/exchange-rates');
   },
 
   async getGames(params: GameFilterParams = {}): Promise<PaginatedResponse<GameSummary>> {
-    const {
-      q = '',
-      region = 'ALL',
-      discountedOnly = false,
-      freeOnly = false,
-      maxPrice,
-      maxPriceCurrency = 'PHP',
-      minDiscount,
-      genre,
-      cheapestRegion = 'ALL',
-      availableInBoth = false,
-      atHistoricalLow = false,
-      sort = 'discount_desc',
-      page = 1,
-      pageSize = 12,
-    } = params;
-
-    let list = [...DEMO_GAMES];
-
-    const query = q.trim().toLowerCase();
-    if (query) {
-      list = list.filter(
-        (g) =>
-          g.title.toLowerCase().includes(query) ||
-          g.publisher.toLowerCase().includes(query) ||
-          g.genres.some((genreName) => genreName.toLowerCase().includes(query)),
-      );
-    }
-
-    if (region === 'US') {
-      list = list.filter((g) => g.comparison.usAvailable);
-    } else if (region === 'PH') {
-      list = list.filter((g) => g.comparison.phAvailable);
-    }
-
-    if (discountedOnly) {
-      list = list.filter((g) => getBestDiscount(g) > 0);
-    }
-
-    if (freeOnly) {
-      list = list.filter(
-        (g) => g.us?.currentPrice === 0 || g.ph?.currentPrice === 0,
-      );
-    }
-
-    if (typeof maxPrice === 'number' && !Number.isNaN(maxPrice) && maxPrice >= 0) {
-      list = list.filter((g) => {
-        if (maxPriceCurrency === 'USD') {
-          const usP = g.us?.currentPrice ?? Number.POSITIVE_INFINITY;
-          const phAsUsd = g.comparison.phConvertedToUsd ?? Number.POSITIVE_INFINITY;
-          return Math.min(usP, phAsUsd) <= maxPrice;
-        }
-        return getEffectivePriceInPhp(g) <= maxPrice;
-      });
-    }
-
-    if (typeof minDiscount === 'number' && minDiscount > 0) {
-      list = list.filter((g) => getBestDiscount(g) >= minDiscount);
-    }
-
-    if (genre && genre !== 'ALL') {
-      list = list.filter((g) => g.genres.includes(genre));
-    }
-
-    if (cheapestRegion !== 'ALL') {
-      list = list.filter((g) => g.comparison.cheapestRegion === cheapestRegion);
-    }
-
-    if (availableInBoth) {
-      list = list.filter((g) => g.comparison.availableInBoth);
-    }
-
-    if (atHistoricalLow) {
-      list = list.filter((g) => Boolean(g.us?.isAtAllTimeLow || g.ph?.isAtAllTimeLow));
-    }
-
-    list.sort((a, b) => {
-      switch (sort) {
-        case 'price_asc':
-          return getEffectivePriceInPhp(a) - getEffectivePriceInPhp(b);
-        case 'price_desc':
-          return getEffectivePriceInPhp(b) - getEffectivePriceInPhp(a);
-        case 'discount_desc':
-          return getBestDiscount(b) - getBestDiscount(a);
-        case 'recently_updated':
-          return new Date(b.lastUpdatedAt).getTime() - new Date(a.lastUpdatedAt).getTime();
-        case 'title_asc':
-          return a.title.localeCompare(b.title);
-        case 'price_diff_desc':
-          return (b.comparison.savingsPhp ?? -1) - (a.comparison.savingsPhp ?? -1);
-        case 'cheapest_region': {
-          const rank = (r: string | null) => (r === 'PH' ? 0 : r === 'US' ? 1 : 2);
-          return rank(a.comparison.cheapestRegion) - rank(b.comparison.cheapestRegion);
-        }
-        default:
-          return 0;
-      }
-    });
-
-    const total = list.length;
-    const totalPages = Math.max(1, Math.ceil(total / pageSize));
-    const safePage = Math.min(Math.max(1, page), totalPages);
-    const start = (safePage - 1) * pageSize;
-
-    return {
-      items: list.slice(start, start + pageSize),
-      total,
-      page: safePage,
-      pageSize,
-      totalPages,
-      isDemoData: true,
-    };
+    return apiFetch<PaginatedResponse<GameSummary>>(`/games${buildQuery(params)}`);
   },
 
   async getGameById(id: string): Promise<GameSummary | null> {
-    return DEMO_GAMES.find((g) => g.id === id || g.slug === id) ?? null;
+    try {
+      return await apiFetch<GameSummary>(`/games/${encodeURIComponent(id)}`);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    }
   },
 
   async getPriceHistory(
@@ -199,158 +122,100 @@ export const trackerApi = {
     region: RegionCode,
     range: HistoryRange,
   ): Promise<GamePriceHistoryResponse> {
-    return getDemoPriceHistory(gameId, region, range);
+    return apiFetch<GamePriceHistoryResponse>(
+      `/history/${encodeURIComponent(gameId)}/${region}?range=${encodeURIComponent(range)}`,
+    );
   },
 
-  // --- Stage 1 Local Interactive User State (replaced by Better Auth + PostgreSQL in Stage 2/5) ---
+  // --- Better Auth (HttpOnly Cookie Session — Zero Client Token Storage) ---
 
   async getCurrentUser(): Promise<UserProfile | null> {
-    return readStorage<UserProfile | null>(STORAGE_KEYS.USER, null);
+    try {
+      return await apiFetch<UserProfile>('/me');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        return null;
+      }
+      throw err;
+    }
   },
 
-  async loginDemo(email: string): Promise<UserProfile> {
-    const existing = readStorage<UserProfile | null>(STORAGE_KEYS.USER, null);
-    const user: UserProfile =
-      existing && existing.email === email
-        ? existing
-        : {
-            id: 'demo-user-1',
-            username: email.split('@')[0] || 'player',
-            email,
-            role: 'USER',
-            createdAt: new Date().toISOString(),
-            preferences: DEFAULT_PREFERENCES,
-          };
-    writeStorage(STORAGE_KEYS.USER, user);
-    return user;
+  async login(email: string, password: string): Promise<UserProfile> {
+    await apiFetch('/auth/sign-in/email', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    const profile = await this.getCurrentUser();
+    if (!profile) {
+      throw new ApiError(401, 'Session could not be established after sign in');
+    }
+    return profile;
   },
 
-  async registerDemo(username: string, email: string): Promise<UserProfile> {
-    const user: UserProfile = {
-      id: 'demo-user-1',
-      username: username.trim() || email.split('@')[0] || 'player',
-      email: email.trim(),
-      role: 'USER',
-      createdAt: new Date().toISOString(),
-      preferences: DEFAULT_PREFERENCES,
-    };
-    writeStorage(STORAGE_KEYS.USER, user);
-    return user;
+  async register(username: string, email: string, password: string): Promise<UserProfile> {
+    await apiFetch('/auth/sign-up/email', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: username.trim(),
+        username: username.trim(),
+        email: email.trim(),
+        password,
+      }),
+    });
+    const profile = await this.getCurrentUser();
+    if (!profile) {
+      throw new ApiError(401, 'Session could not be established after registration');
+    }
+    return profile;
   },
 
-  async logoutDemo(): Promise<void> {
-    localStorage.removeItem(STORAGE_KEYS.USER);
+  async logout(): Promise<void> {
+    await apiFetch('/auth/sign-out', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
   },
 
   async updatePreferences(
     updates: Partial<NotificationPreferences>,
-  ): Promise<UserProfile | null> {
-    const user = readStorage<UserProfile | null>(STORAGE_KEYS.USER, null);
-    if (!user) return null;
-    const next: UserProfile = {
-      ...user,
-      preferences: { ...user.preferences, ...updates },
-    };
-    writeStorage(STORAGE_KEYS.USER, next);
-    return next;
+  ): Promise<UserProfile> {
+    return apiFetch<UserProfile>('/settings/preferences', {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
   },
 
+  // --- Private User Data (Strictly Server-Authenticated & Owner-Scoped) ---
+
   async getWishlist(): Promise<WishlistItem[]> {
-    const ids = readStorage<Array<{ id: string; gameId: string; createdAt: string }>>(
-      STORAGE_KEYS.WISHLIST,
-      [
-        {
-          id: 'wish-demo-1',
-          gameId: 'demo-zelda-totk',
-          createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-        },
-        {
-          id: 'wish-demo-2',
-          gameId: 'demo-hollow-knight',
-          createdAt: new Date(Date.now() - 86400000).toISOString(),
-        },
-      ],
-    );
-    return ids
-      .map((entry) => {
-        const game = DEMO_GAMES.find((g) => g.id === entry.gameId);
-        return game ? { ...entry, game } : null;
-      })
-      .filter((x): x is WishlistItem => x !== null);
+    try {
+      return await apiFetch<WishlistItem[]>('/wishlist');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return [];
+      throw err;
+    }
   },
 
   async addToWishlist(gameId: string): Promise<WishlistItem[]> {
-    const current = await this.getWishlist();
-    if (!current.some((w) => w.gameId === gameId)) {
-      const next = [
-        { id: `wish-${Date.now()}`, gameId, createdAt: new Date().toISOString() },
-        ...current.map(({ id, gameId: gid, createdAt }) => ({ id, gameId: gid, createdAt })),
-      ];
-      writeStorage(STORAGE_KEYS.WISHLIST, next);
-    }
-    return this.getWishlist();
+    return apiFetch<WishlistItem[]>('/wishlist', {
+      method: 'POST',
+      body: JSON.stringify({ gameId }),
+    });
   },
 
   async removeFromWishlist(gameId: string): Promise<WishlistItem[]> {
-    const current = await this.getWishlist();
-    const next = current
-      .filter((w) => w.gameId !== gameId)
-      .map(({ id, gameId: gid, createdAt }) => ({ id, gameId: gid, createdAt }));
-    writeStorage(STORAGE_KEYS.WISHLIST, next);
-    return this.getWishlist();
+    return apiFetch<WishlistItem[]>(`/wishlist/${encodeURIComponent(gameId)}`, {
+      method: 'DELETE',
+    });
   },
 
   async getAlerts(): Promise<PriceAlertItem[]> {
-    const stored = readStorage<
-      Array<{
-        id: string;
-        gameId: string;
-        region: RegionCode;
-        targetPrice: number;
-        enabled: boolean;
-        createdAt: string;
-      }>
-    >(STORAGE_KEYS.ALERTS, [
-      {
-        id: 'alert-demo-1',
-        gameId: 'demo-zelda-totk',
-        region: 'PH',
-        targetPrice: 2700,
-        enabled: true,
-        createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-      },
-      {
-        id: 'alert-demo-2',
-        gameId: 'demo-mario-wonder',
-        region: 'US',
-        targetPrice: 44.99,
-        enabled: true,
-        createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-      },
-    ]);
-
-    return stored
-      .map((a) => {
-        const game = DEMO_GAMES.find((g) => g.id === a.gameId);
-        if (!game) return null;
-        const snap = a.region === 'US' ? game.us : game.ph;
-        const currentPrice = snap?.currentPrice ?? null;
-        return {
-          id: a.id,
-          gameId: a.gameId,
-          gameTitle: game.title,
-          gameCoverImage: game.coverImage,
-          regionalListingId: snap?.listingId ?? `${a.gameId}-${a.region.toLowerCase()}`,
-          region: a.region,
-          currency: a.region === 'US' ? 'USD' : 'PHP',
-          targetPrice: a.targetPrice,
-          currentPrice,
-          enabled: a.enabled,
-          triggered: currentPrice !== null && currentPrice <= a.targetPrice,
-          createdAt: a.createdAt,
-        } satisfies PriceAlertItem;
-      })
-      .filter((x): x is PriceAlertItem => x !== null);
+    try {
+      return await apiFetch<PriceAlertItem[]>('/alerts');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return [];
+      throw err;
+    }
   },
 
   async createAlert(input: {
@@ -358,111 +223,46 @@ export const trackerApi = {
     region: RegionCode;
     targetPrice: number;
   }): Promise<PriceAlertItem[]> {
-    const existing = await this.getAlerts();
-    const filtered = existing.filter(
-      (a) => !(a.gameId === input.gameId && a.region === input.region),
-    );
-    const next = [
-      {
-        id: `alert-${Date.now()}`,
-        gameId: input.gameId,
-        region: input.region,
-        targetPrice: input.targetPrice,
-        enabled: true,
-        createdAt: new Date().toISOString(),
-      },
-      ...filtered.map(({ id, gameId, region, targetPrice, enabled, createdAt }) => ({
-        id,
-        gameId,
-        region,
-        targetPrice,
-        enabled,
-        createdAt,
-      })),
-    ];
-    writeStorage(STORAGE_KEYS.ALERTS, next);
-    return this.getAlerts();
+    return apiFetch<PriceAlertItem[]>('/alerts', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
   },
 
   async updateAlert(
     id: string,
     updates: { targetPrice?: number; enabled?: boolean },
   ): Promise<PriceAlertItem[]> {
-    const existing = await this.getAlerts();
-    const next = existing.map((a) => ({
-      id: a.id,
-      gameId: a.gameId,
-      region: a.region,
-      targetPrice: a.id === id && updates.targetPrice !== undefined ? updates.targetPrice : a.targetPrice,
-      enabled: a.id === id && updates.enabled !== undefined ? updates.enabled : a.enabled,
-      createdAt: a.createdAt,
-    }));
-    writeStorage(STORAGE_KEYS.ALERTS, next);
-    return this.getAlerts();
+    return apiFetch<PriceAlertItem[]>(`/alerts/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
   },
 
   async deleteAlert(id: string): Promise<PriceAlertItem[]> {
-    const existing = await this.getAlerts();
-    const next = existing
-      .filter((a) => a.id !== id)
-      .map(({ id: aid, gameId, region, targetPrice, enabled, createdAt }) => ({
-        id: aid,
-        gameId,
-        region,
-        targetPrice,
-        enabled,
-        createdAt,
-      }));
-    writeStorage(STORAGE_KEYS.ALERTS, next);
-    return this.getAlerts();
+    return apiFetch<PriceAlertItem[]>(`/alerts/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
   },
 
   async getNotifications(): Promise<UserNotification[]> {
-    return readStorage<UserNotification[]>(STORAGE_KEYS.NOTIFICATIONS, [
-      {
-        id: 'notif-demo-1',
-        type: 'TARGET_PRICE_REACHED',
-        title: '[DEMO DATA] Target price reached: Tears of the Kingdom (PH)',
-        message:
-          'Philippines eShop sample price dropped to ₱2,690 (your target: ₱2,700) — cheaper than US ($49.99 ≈ ₱2,932).',
-        gameId: 'demo-zelda-totk',
-        isRead: false,
-        createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-      },
-      {
-        id: 'notif-demo-2',
-        type: 'NEW_DISCOUNT',
-        title: '[DEMO DATA] New 65% discount on Hades',
-        message:
-          'Hades dropped to $8.74 in the US eShop (≈ ₱513), beating the PH sale price of ₱595.',
-        gameId: 'demo-hades',
-        isRead: false,
-        createdAt: new Date(Date.now() - 3600000 * 6).toISOString(),
-      },
-      {
-        id: 'notif-demo-3',
-        type: 'PRICE_DROP',
-        title: '[DEMO DATA] All-time low matched: Hollow Knight',
-        message:
-          'Hollow Knight is currently ₱375 on the PH eShop (50% off), matching its sample historical low.',
-        gameId: 'demo-hollow-knight',
-        isRead: true,
-        createdAt: new Date(Date.now() - 86400000).toISOString(),
-      },
-    ]);
+    try {
+      return await apiFetch<UserNotification[]>('/notifications');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return [];
+      throw err;
+    }
   },
 
   async markNotificationRead(id: string): Promise<UserNotification[]> {
-    const list = await this.getNotifications();
-    const next = list.map((n) => (n.id === id ? { ...n, isRead: true } : n));
-    writeStorage(STORAGE_KEYS.NOTIFICATIONS, next);
-    return next;
+    return apiFetch<UserNotification[]>(`/notifications/${encodeURIComponent(id)}/read`, {
+      method: 'PUT',
+    });
   },
 
   async markAllNotificationsRead(): Promise<UserNotification[]> {
-    const list = await this.getNotifications();
-    const next = list.map((n) => ({ ...n, isRead: true }));
-    writeStorage(STORAGE_KEYS.NOTIFICATIONS, next);
-    return next;
+    return apiFetch<UserNotification[]>('/notifications/read-all', {
+      method: 'PUT',
+    });
   },
 };

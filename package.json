@@ -9,12 +9,22 @@
   ],
   "scripts": {
     "dev:web": "npm --workspace=@ns-price/web run dev",
-    "build:web": "npm --workspace=@ns-price/web run build",
-    "typecheck:web": "npm --workspace=@ns-price/web run typecheck",
+    "dev:api": "npm --workspace=@ns-price/api run dev",
+    "dev:worker": "npm --workspace=@ns-price/api run dev:worker",
     "build:shared": "npm --workspace=@ns-price/shared run build",
+    "build:web": "npm --workspace=@ns-price/web run build",
+    "build:api": "npm --workspace=@ns-price/api run build",
     "typecheck:shared": "npm --workspace=@ns-price/shared run typecheck",
-    "typecheck": "npm run typecheck:shared && npm run typecheck:web",
-    "build": "npm run build:shared && npm run build:web"
+    "typecheck:web": "npm --workspace=@ns-price/web run typecheck",
+    "typecheck:api": "npm --workspace=@ns-price/api run typecheck",
+    "typecheck": "npm run typecheck:shared && npm run typecheck:api && npm run typecheck:web",
+    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "test": "npm --workspace=@ns-price/api run test",
+    "db:generate": "npm --workspace=@ns-price/api run db:generate",
+    "db:migrate": "npm --workspace=@ns-price/api run db:migrate",
+    "db:push": "npm --workspace=@ns-price/api run db:push",
+    "db:seed": "npm --workspace=@ns-price/api run db:seed",
+    "sync:eshop": "npm --workspace=@ns-price/api run sync:eshop"
   },
   "engines": {
     "node": ">=20.0.0"
