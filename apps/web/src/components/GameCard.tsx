@@ -78,24 +78,24 @@ export function GameCard({ game, showConvertedUsd = true }: GameCardProps) {
         </button>
       </Link>
 
-      <div className="flex flex-1 flex-col p-4">
-        <div className="mb-2 flex items-start justify-between gap-2">
+      <div className="flex flex-1 flex-col p-3.5">
+        <div className="mb-1.5 flex items-start justify-between gap-2">
           <Link
             to={`/games/${game.id}`}
-            className="line-clamp-2 text-[15px] font-bold leading-snug text-slate-900 transition group-hover:text-[#e60012] dark:text-slate-100 dark:group-hover:text-[#ff4757]"
+            className="line-clamp-2 text-sm font-bold leading-snug text-slate-900 transition group-hover:text-[#e60012] dark:text-slate-100 dark:group-hover:text-[#ff4757]"
           >
             {game.title}
           </Link>
         </div>
 
-        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-          {game.publisher} · {game.genres.slice(0, 2).join(', ')}
+        <p className="mb-2.5 truncate text-xs text-slate-500 dark:text-slate-400">
+          {game.publisher} · {game.genres.slice(0, 2).join(', ') || game.platform}
         </p>
 
         {/* Regional Price Split: US (USD) vs PH (PHP) */}
-        <div className="mb-3 grid grid-cols-2 gap-2">
+        <div className="mb-2.5 grid grid-cols-2 gap-2">
           <div
-            className={`rounded-lg border p-2.5 ${
+            className={`rounded-lg border p-2 ${
               game.comparison.cheapestRegion === 'US'
                 ? 'border-blue-300 bg-blue-50/70 dark:border-blue-700/70 dark:bg-blue-950/35'
                 : 'border-slate-200 bg-slate-50/70 dark:border-[#262b38] dark:bg-[#1b1f2b]'
@@ -135,7 +135,7 @@ export function GameCard({ game, showConvertedUsd = true }: GameCardProps) {
           </div>
 
           <div
-            className={`rounded-lg border p-2.5 ${
+            className={`rounded-lg border p-2 ${
               game.comparison.cheapestRegion === 'PH'
                 ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-700/70 dark:bg-emerald-950/35'
                 : 'border-slate-200 bg-slate-50/70 dark:border-[#262b38] dark:bg-[#1b1f2b]'
@@ -175,12 +175,12 @@ export function GameCard({ game, showConvertedUsd = true }: GameCardProps) {
           </div>
         </div>
 
-        <div className="mb-3 flex flex-wrap items-center gap-1.5">
-          <CheapestRegionBadge comparison={game.comparison} />
+        <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+          <CheapestRegionBadge comparison={game.comparison} compact />
           <DealScoreBadge evaluation={game.dealEvaluation} />
         </div>
 
-        <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-500 dark:border-[#232836] dark:text-slate-400">
+        <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-500 dark:border-[#232836] dark:text-slate-400">
           <span className="inline-flex items-center gap-1 tabular-nums">
             <Clock className="h-3 w-3 shrink-0" />
             Updated {formatRelativeTime(game.lastUpdatedAt)}

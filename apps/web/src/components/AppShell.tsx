@@ -67,7 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col bg-[#f6f7f9] text-slate-900 dark:bg-[#0d0f14] dark:text-slate-100">
       {/* Main Sticky Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-md dark:border-[#262b38] dark:bg-[#12151e]/95">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
           {/* Brand */}
           <div className="flex items-center gap-3">
             <button
@@ -119,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           {/* Search + Utility Controls */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <form onSubmit={handleQuickSearch} className="relative hidden md:block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
@@ -128,13 +128,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search games..."
                 aria-label="Search Switch games"
-                className="h-9 w-40 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:w-52 focus:border-[#e60012] focus:bg-white focus:outline-none dark:border-[#262b38] dark:bg-[#1b1f2b] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-[#ff4757] dark:focus:bg-[#232836] xl:w-48"
+                className="h-9 w-36 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:w-44 focus:border-[#e60012] focus:bg-white focus:outline-none dark:border-[#262b38] dark:bg-[#1b1f2b] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-[#ff4757] dark:focus:bg-[#232836] xl:w-40"
               />
             </form>
 
             {fx && (
               <div
-                className="hidden shrink-0 items-center whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-600 tabular-nums xl:flex dark:border-[#262b38] dark:bg-[#1b1f2b] dark:text-slate-300"
+                className="hidden shrink-0 items-center whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-600 tabular-nums 2xl:flex dark:border-[#262b38] dark:bg-[#1b1f2b] dark:text-slate-300"
                 title={`Exchange rate source: ${fx.provider}`}
               >
                 $1 = ₱{fx.rate.toFixed(2)}

@@ -22,10 +22,13 @@ export function GameCoverImage({
   loading = 'lazy',
 }: GameCoverImageProps) {
   const [failed, setFailed] = useState(false);
+  const hasExplicitWidth = /\bw-/.test(className);
 
   return (
     <div
-      className={`relative aspect-video w-full overflow-hidden bg-slate-900 ${className}`}
+      className={`relative aspect-video overflow-hidden bg-slate-900 ${
+        hasExplicitWidth ? '' : 'w-full'
+      } ${className}`}
     >
       {!failed && src ? (
         <img
