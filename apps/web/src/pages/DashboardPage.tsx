@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useExchangeRate, useGames } from '../hooks/useTrackerQueries';
 import { GameCard } from '../components/GameCard';
+import { GameCoverImage } from '../components/GameCoverImage';
 import { ErrorState, GameCardSkeletonGrid } from '../components/States';
 import { formatCurrency } from '../lib/format';
 
@@ -298,10 +299,10 @@ export function DashboardPage() {
                 className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center dark:border-[#262b38] dark:bg-[#151821]"
               >
                 <div className="flex items-center gap-3.5">
-                  <img
+                  <GameCoverImage
                     src={game.coverImage}
                     alt={game.title}
-                    className="h-16 w-28 shrink-0 rounded-lg object-cover"
+                    className="w-28 shrink-0 rounded-lg"
                   />
                   <div>
                     <Link

@@ -4,6 +4,7 @@ import { ExternalLink, History } from 'lucide-react';
 import { useGames } from '../hooks/useTrackerQueries';
 import { PriceHistoryChart } from '../components/PriceHistoryChart';
 import { DealScoreBadge } from '../components/DealScoreBadge';
+import { GameCoverImage } from '../components/GameCoverImage';
 import { ErrorState } from '../components/States';
 
 export function PriceHistoryPage() {
@@ -56,10 +57,10 @@ export function PriceHistoryPage() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-[#262b38] dark:bg-[#151821]">
             <div className="flex items-center gap-3.5">
-              <img
+              <GameCoverImage
                 src={activeGame.coverImage}
                 alt={activeGame.title}
-                className="h-14 w-24 rounded-lg object-cover"
+                className="w-24 shrink-0 rounded-lg"
               />
               <div>
                 <div className="flex items-center gap-2">

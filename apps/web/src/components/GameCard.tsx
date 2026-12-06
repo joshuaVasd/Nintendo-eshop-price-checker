@@ -7,6 +7,7 @@ import {
   formatSaleCountdown,
 } from '../lib/format';
 import { CheapestRegionBadge, DealScoreBadge } from './DealScoreBadge';
+import { GameCoverImage } from './GameCoverImage';
 import { useCurrentUser, useWishlist, useWishlistMutations } from '../hooks/useTrackerQueries';
 
 interface GameCardProps {
@@ -44,12 +45,11 @@ export function GameCard({ game, showConvertedUsd = true }: GameCardProps) {
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_8px_20px_rgba(16,24,40,0.08)] dark:border-[#262b38] dark:bg-[#151821] dark:hover:border-[#373f52] dark:hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
-      <Link to={`/games/${game.id}`} className="relative block aspect-video overflow-hidden bg-slate-900">
-        <img
+      <Link to={`/games/${game.id}`} className="relative block overflow-hidden bg-slate-900">
+        <GameCoverImage
           src={game.coverImage}
           alt={game.title}
-          loading="lazy"
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+          imgClassName="transition duration-300 group-hover:scale-[1.03]"
         />
         <div className="absolute left-2.5 top-2.5 flex flex-wrap items-center gap-1.5">
           {bestDiscount > 0 && (

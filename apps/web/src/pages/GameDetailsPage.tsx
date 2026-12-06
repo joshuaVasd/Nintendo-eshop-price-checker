@@ -23,6 +23,7 @@ import {
 import { RegionalComparisonCard } from '../components/RegionalComparisonCard';
 import { PriceHistoryChart } from '../components/PriceHistoryChart';
 import { DealScoreBadge } from '../components/DealScoreBadge';
+import { GameCoverImage } from '../components/GameCoverImage';
 import { EmptyState, ErrorState } from '../components/States';
 import { formatCurrency, formatRelativeTime, formatShortDate } from '../lib/format';
 
@@ -113,12 +114,13 @@ export function GameDetailsPage() {
 
       {/* Hero Info Card */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-[#262b38] dark:bg-[#151821]">
-        <div className="grid grid-cols-1 lg:grid-cols-[440px_1fr]">
-          <div className="relative aspect-video bg-slate-900 lg:aspect-auto">
-            <img
+        <div className="grid grid-cols-1 items-start lg:grid-cols-[440px_1fr]">
+          <div className="p-4 lg:p-5">
+            <GameCoverImage
               src={game.coverImage}
               alt={game.title}
-              className="h-full w-full object-cover"
+              loading="eager"
+              className="rounded-xl border border-slate-200 dark:border-[#262b38]"
             />
           </div>
 
@@ -281,7 +283,7 @@ export function GameDetailsPage() {
               placeholder={
                 alertRegion === 'US' ? 'Enter target USD (e.g. 39.99)' : 'Enter target PHP (e.g. 2200)'
               }
-              className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm tabular-nums focus:border-[#e60012] focus:outline-none dark:border-[#2c3344] dark:bg-[#1b1f2b]"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 tabular-nums focus:border-[#e60012] focus:bg-white focus:outline-none dark:border-[#2c3344] dark:bg-[#1b1f2b] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-[#ff4757] dark:focus:bg-[#232836]"
             />
           </div>
 

@@ -128,7 +128,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search games..."
                 aria-label="Search Switch games"
-                className="h-9 w-40 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:w-52 focus:border-[#e60012] focus:bg-white focus:outline-none dark:border-[#262b38] dark:bg-[#1b1f2b] dark:text-white dark:focus:border-[#ff4757] xl:w-48"
+                className="h-9 w-40 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:w-52 focus:border-[#e60012] focus:bg-white focus:outline-none dark:border-[#262b38] dark:bg-[#1b1f2b] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-[#ff4757] dark:focus:bg-[#232836] xl:w-48"
               />
             </form>
 
@@ -237,7 +237,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search Switch games..."
-                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm dark:border-[#262b38] dark:bg-[#1b1f2b]"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#e60012] focus:bg-white focus:outline-none dark:border-[#262b38] dark:bg-[#1b1f2b] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-[#ff4757] dark:focus:bg-[#232836]"
               />
             </form>
 

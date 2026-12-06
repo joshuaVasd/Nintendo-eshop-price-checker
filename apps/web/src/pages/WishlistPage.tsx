@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { BellPlus, Heart, Trash2 } from 'lucide-react';
 import { useCurrentUser, useWishlist, useWishlistMutations } from '../hooks/useTrackerQueries';
 import { CheapestRegionBadge, DealScoreBadge } from '../components/DealScoreBadge';
+import { GameCoverImage } from '../components/GameCoverImage';
 import { EmptyState, ErrorState } from '../components/States';
 import { formatCurrency } from '../lib/format';
 
@@ -76,11 +77,11 @@ export function WishlistPage() {
               className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 md:flex-row md:items-center dark:border-[#262b38] dark:bg-[#151821]"
             >
               <div className="flex items-center gap-4">
-                <Link to={`/games/${game.id}`} className="shrink-0">
-                  <img
+                <Link to={`/games/${game.id}`} className="w-32 shrink-0">
+                  <GameCoverImage
                     src={game.coverImage}
                     alt={game.title}
-                    className="h-18 w-32 rounded-lg object-cover"
+                    className="rounded-lg"
                   />
                 </Link>
                 <div>

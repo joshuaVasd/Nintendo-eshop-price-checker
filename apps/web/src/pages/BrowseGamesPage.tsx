@@ -137,7 +137,7 @@ export function BrowseGamesPage() {
             onChange={(e) => updateParam({ q: e.target.value })}
             placeholder="Search by title, publisher, or genre..."
             aria-label="Search games"
-            className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 focus:border-[#e60012] focus:bg-white focus:outline-none dark:border-[#2c3344] dark:bg-[#1b1f2b] dark:text-white"
+            className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#e60012] focus:bg-white focus:outline-none dark:border-[#2c3344] dark:bg-[#1b1f2b] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-[#ff4757] dark:focus:bg-[#232836]"
           />
         </div>
 
@@ -280,7 +280,7 @@ export function BrowseGamesPage() {
                 value={maxPriceParam ?? ''}
                 onChange={(e) => updateParam({ maxPrice: e.target.value })}
                 placeholder={maxPriceCurrency === 'USD' ? 'e.g. 20' : 'e.g. 1000'}
-                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs tabular-nums dark:border-[#2c3344] dark:bg-[#1b1f2b]"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-900 placeholder:text-slate-400 tabular-nums dark:border-[#2c3344] dark:bg-[#1b1f2b] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-[#232836]"
               />
             </div>
           </div>

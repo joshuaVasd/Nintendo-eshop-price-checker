@@ -4,6 +4,7 @@ import type { GameSortOption, RegionCode } from '@ns-price/shared';
 import { ArrowRightLeft, CheckCircle2, Info } from 'lucide-react';
 import { useExchangeRate, useGames } from '../hooks/useTrackerQueries';
 import { CheapestRegionBadge } from '../components/DealScoreBadge';
+import { GameCoverImage } from '../components/GameCoverImage';
 import { ErrorState, GameCardSkeletonGrid } from '../components/States';
 import { formatCurrency } from '../lib/format';
 
@@ -128,10 +129,10 @@ export function RegionalComparePage() {
                       to={`/games/${game.id}`}
                       className="flex items-center gap-3 font-semibold text-slate-900 hover:text-[#e60012] dark:text-white dark:hover:text-[#ff4757]"
                     >
-                      <img
+                      <GameCoverImage
                         src={game.coverImage}
                         alt={game.title}
-                        className="h-10 w-18 shrink-0 rounded object-cover"
+                        className="w-20 shrink-0 rounded"
                       />
                       <div>
                         <div className="line-clamp-1">{game.title}</div>

@@ -9,6 +9,7 @@ import {
   usePriceAlerts,
 } from '../hooks/useTrackerQueries';
 import { EmptyState, ErrorState } from '../components/States';
+import { GameCoverImage } from '../components/GameCoverImage';
 import { formatCurrency } from '../lib/format';
 
 export function PriceAlertsPage() {
@@ -104,7 +105,7 @@ export function PriceAlertsPage() {
               value={targetPrice}
               onChange={(e) => setTargetPrice(e.target.value)}
               placeholder={region === 'US' ? 'Target $' : 'Target ₱'}
-              className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm tabular-nums dark:border-[#2c3344] dark:bg-[#1b1f2b]"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 tabular-nums focus:border-[#e60012] focus:bg-white focus:outline-none dark:border-[#2c3344] dark:bg-[#1b1f2b] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-[#ff4757] dark:focus:bg-[#232836]"
             />
             <button
               type="submit"
@@ -135,10 +136,10 @@ export function PriceAlertsPage() {
               className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center dark:border-[#262b38] dark:bg-[#151821]"
             >
               <div className="flex items-center gap-3.5">
-                <img
+                <GameCoverImage
                   src={alert.gameCoverImage}
                   alt={alert.gameTitle}
-                  className="h-14 w-24 shrink-0 rounded-lg object-cover"
+                  className="w-24 shrink-0 rounded-lg"
                 />
                 <div>
                   <Link
