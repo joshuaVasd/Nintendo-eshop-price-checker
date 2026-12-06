@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { GameService } from '../services/gameService.js';
+import { publicResponseCache } from '../middleware/cache.js';
 import { validateParams, validateQuery } from '../middleware/security.js';
 
 const gamesQuerySchema = z.object({
@@ -63,7 +64,11 @@ export function createPublicRoutes(gameService: GameService): Router {
   const router = Router();
 
   // --- Games ---
-  router.get('/games', validateQuery(gamesQuerySchema), async (_req, res, next) => {
+  router.get(
+    '/games',
+    publicResponseCache(120),
+    validateQuery(gamesQuerySchema),
+    async (_req, res, next) => {
     try {
       const data = await gameService.listGames(
         res.locals.validatedQuery as z.infer<typeof gamesQuerySchema>,
@@ -218,7 +223,7 @@ export function createPublicRoutes(gameService: GameService): Router {
   );
 
   // --- Exchange Rates ---
-  router.get('/exchange-rates', async (_req, res, next) => {
+  router.get('/exchange-rates', publicResponseCache(600), async (_req, res, next) => {
     try {
       const fx = await gameService.getLatestExchangeRate();
       res.json(fx);

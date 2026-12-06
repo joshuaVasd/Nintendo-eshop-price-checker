@@ -13,6 +13,15 @@ export default defineConfig({
   build: {
     // SECURITY: Never ship source maps in production bundles.
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'query-vendor': ['@tanstack/react-query'],
+          'charts-vendor': ['recharts'],
+        },
+      },
+    },
   },
   server: {
     port: 5173,
