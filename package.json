@@ -1,0 +1,22 @@
+{
+  "name": "ns-price-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nintendo eShop Price Tracker – US & Philippines (Full-Stack Monorepo)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=@ns-price/web run dev",
+    "build:web": "npm --workspace=@ns-price/web run build",
+    "typecheck:web": "npm --workspace=@ns-price/web run typecheck",
+    "build:shared": "npm --workspace=@ns-price/shared run build",
+    "typecheck:shared": "npm --workspace=@ns-price/shared run typecheck",
+    "typecheck": "npm run typecheck:shared && npm run typecheck:web",
+    "build": "npm run build:shared && npm run build:web"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
