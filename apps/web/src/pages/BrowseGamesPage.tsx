@@ -67,7 +67,7 @@ export function BrowseGamesPage() {
       atHistoricalLow,
       sort,
       page,
-      pageSize: 8,
+      pageSize: 16,
     }),
     [
       q,
@@ -160,7 +160,7 @@ export function BrowseGamesPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[270px_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[225px_minmax(0,1fr)]">
         {/* Filter Sidebar */}
         <aside
           className={`${
@@ -347,7 +347,7 @@ export function BrowseGamesPage() {
         </aside>
 
         {/* Results Grid */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
             <span>
               Showing <strong>{data?.items.length ?? 0}</strong> of <strong>{data?.total ?? 0}</strong>{' '}
@@ -381,7 +381,7 @@ export function BrowseGamesPage() {
             />
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
                 {data.items.map((game) => (
                   <GameCard key={game.id} game={game} />
                 ))}

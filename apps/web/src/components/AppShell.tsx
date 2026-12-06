@@ -64,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f6f7f9] text-slate-900 dark:bg-[#0d0f14] dark:text-slate-100">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#f6f7f9] text-slate-900 dark:bg-[#0d0f14] dark:text-slate-100">
       {/* Main Sticky Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-md dark:border-[#262b38] dark:bg-[#12151e]/95">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
